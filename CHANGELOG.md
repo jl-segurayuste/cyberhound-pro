@@ -4,6 +4,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 [SemVer](https://semver.org/lang/es/). Cada versión publicada tiene su etiqueta `vX.Y.Z` y su
 release en GitHub, con la imagen Docker correspondiente en GHCR.
 
+## [Sin publicar]
+
+### Cambiado
+- Imagen Docker con Python 3.15 (antes 3.12). El CI prueba también con 3.15.
+
+### Corregido
+- Imagen Docker: las dependencias se instalaban sin `constraints.txt`, así que la imagen no llevaba
+  las versiones fijadas por seguridad; y un fallo al instalar `yara-python` se ignoraba
+  (`|| true`) y la imagen salía sin YARA. Ahora usa las versiones fijadas y la build falla si YARA no
+  se instala.
+
 ## [6.8.4] — 2026-11-05
 
 ### Corregido

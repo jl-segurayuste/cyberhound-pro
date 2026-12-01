@@ -10,7 +10,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 # ── Stage 1: Builder ──────────────────────────────────────────────────────────
-FROM python:3.12-slim AS builder
+FROM python:3.15-slim AS builder
 
 WORKDIR /build
 
@@ -23,7 +23,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Copiar solo los ficheros de metadatos primero (mejor cache de layers)
-COPY pyproject.toml ./
+COPY pyproject.toml constraints.txt ./
 
 # Crear venv e instalar dependencias
 RUN python -m venv /opt/venv && \
@@ -31,11 +31,13 @@ RUN python -m venv /opt/venv && \
 
 # Copiar el código fuente e instalar el paquete
 COPY cyberhound/ ./cyberhound/
-RUN /opt/venv/bin/pip install --quiet ".[postgres]" && \
-    /opt/venv/bin/pip install --quiet yara-python || true
+# Con las versiones fijadas de constraints.txt; si yara-python no se instala, la build falla
+# (antes un «|| true» dejaba la imagen sin YARA sin avisar)
+RUN /opt/venv/bin/pip install --quiet -c constraints.txt ".[postgres]" yara-python && \
+    /opt/venv/bin/python -c "import yara"
 
 # ── Stage 2: Runtime ──────────────────────────────────────────────────────────
-FROM python:3.12-slim AS runtime
+FROM python:3.15-slim AS runtime
 
 LABEL org.opencontainers.image.title="CyberHound Pro" \
       org.opencontainers.image.description="Plataforma de auditoría y seguridad para PYMEs" \

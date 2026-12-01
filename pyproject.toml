@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61", "wheel"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "cyberhound-pro"
 dynamic = ["version"]
 description = "Plataforma de auditoría y seguridad para PYMEs"
 readme = "README.md"
-license = {text = "AGPL-3.0-only"}
+license = "AGPL-3.0-only"
 requires-python = ">=3.11"
 dependencies = [
     "aiohttp>=3.14.4",
