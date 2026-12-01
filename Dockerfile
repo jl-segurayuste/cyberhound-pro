@@ -14,9 +14,10 @@ FROM python:3.15-slim AS builder
 
 WORKDIR /build
 
-# Dependencias de sistema para compilar extensiones C (yara-python, cryptography)
+# Dependencias de sistema para compilar extensiones C (yara-python no tiene wheel para 3.15)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
+    libc6-dev \
     libssl-dev \
     libffi-dev \
     libyara-dev \
