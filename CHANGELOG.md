@@ -4,7 +4,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 [SemVer](https://semver.org/lang/es/). Cada versión publicada tiene su etiqueta `vX.Y.Z` y su
 release en GitHub, con la imagen Docker correspondiente en GHCR.
 
-## [Sin publicar]
+## [6.8.5] — 2026-12-01
 
 ### Cambiado
 - Imagen Docker con Python 3.15 (antes 3.12). El CI prueba también con 3.15.
@@ -13,7 +13,15 @@ release en GitHub, con la imagen Docker correspondiente en GHCR.
 - Imagen Docker: las dependencias se instalaban sin `constraints.txt`, así que la imagen no llevaba
   las versiones fijadas por seguridad; y un fallo al instalar `yara-python` se ignoraba
   (`|| true`) y la imagen salía sin YARA. Ahora usa las versiones fijadas y la build falla si YARA no
-  se instala.
+  se instala. (En 3.15 yara-python no tiene wheel y se compila: el builder necesitaba `libc6-dev`.)
+
+### Seguridad
+- Dependencias fijadas en `constraints.txt`: fonttools 4.69.1 (GHSA-868m-5w35-h9cq), PyYAML 6.0.4 y
+  dnspython 2.9.2.
+
+### Interno
+- Licencia declarada en formato SPDX (`license = "AGPL-3.0-only"`) y `setuptools>=77`: el formato
+  antiguo está obsoleto en setuptools.
 
 ## [6.8.4] — 2026-11-05
 
