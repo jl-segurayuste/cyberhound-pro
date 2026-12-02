@@ -13,6 +13,7 @@ from __future__ import annotations
 import base64
 import secrets
 from datetime import UTC, datetime, timedelta
+from html import escape as _html_escape
 
 import jwt  # PyJWT
 from aiohttp import web
@@ -483,6 +484,14 @@ def setup_auth_routes(app: web.Application, cfg: AuthConfig) -> None:
             if not tenant_ok:
                 passwords.verify_password(password, _DUMMY_HASH)   # mismo tiempo que un fallo normal
             db_user = await server.db.get_user(username) if (valid and server) else None
+            # Rehash transparente también para los usuarios de la BD (el admin de
+            # config.yaml se migra más abajo). Best-effort: nunca rompe el login.
+            if db_user and passwords.needs_rehash(db_user.get("password_hash") or ""):
+                try:
+                    await server.db.update_user(username, password_hash=passwords.hash_password(password))
+                    logger.info("Hash de contraseña migrado a PBKDF2 para '%s'", username)
+                except Exception as e:  # noqa: BLE001 — nunca romper el login por esto
+                    logger.warning("No se pudo migrar el hash de contraseña: %s", e)
         finally:
             current_tenant.reset(ctx)
 
@@ -623,8 +632,8 @@ async def _open_tenant(server, tenant: str) -> bool:
 
 
 def _h(s: str) -> str:
-    """Escapar HTML básico para evitar XSS en mensajes de error."""
-    return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    """Escapa HTML (comillas incluidas) para evitar XSS en mensajes y atributos."""
+    return _html_escape(str(s), quote=True)
 
 
 import asyncio  # noqa: E402 — import al final para evitar circular

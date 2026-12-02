@@ -181,3 +181,31 @@ async def test_api_rechaza_escrituras_de_otro_origen(server):
         assert (await c.get("/api/history", headers={"Sec-Fetch-Site": "cross-site"})).status == 200  # leer no
     finally:
         await c.close()
+
+
+async def test_usuario_de_la_bd_con_hash_antiguo_se_migra_al_entrar(server):
+    import hashlib
+    await server.db.create_user(UserRecord(
+        username="antiguo", password_hash=hashlib.sha256(_USER_PW.encode()).hexdigest(), role="viewer",
+    ))
+    c = await _login(server, "antiguo", _USER_PW)
+    try:
+        assert (await c.get("/api/history")).status == 200
+    finally:
+        await c.close()
+    nuevo = (await server.db.get_user("antiguo"))["password_hash"]
+    assert not passwords.needs_rehash(nuevo) and passwords.verify_password(_USER_PW, nuevo)
+
+
+async def test_token_csrf_manipulado_no_llega_al_html_del_login(server):
+    c = await _client(server)
+    try:
+        malo = '"><script>alert(1)</script>'
+        c.session.cookie_jar.update_cookies({"ch_csrf": malo})
+        r = await c.get("/login")
+        cuerpo = await r.text()
+        assert "<script>alert(1)" not in cuerpo
+        nuevo = c.session.cookie_jar.filter_cookies(c.make_url("/")).get("ch_csrf").value
+        assert nuevo != malo and len(nuevo) == 64
+    finally:
+        await c.close()

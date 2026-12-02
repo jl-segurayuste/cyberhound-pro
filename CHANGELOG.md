@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 [SemVer](https://semver.org/lang/es/). Cada versión publicada tiene su etiqueta `vX.Y.Z` y su
 release en GitHub, con la imagen Docker correspondiente en GHCR.
 
+## [Sin publicar]
+
+### Seguridad
+- Login: el token CSRF de la cookie solo se reutiliza si tiene el formato que genera el
+  servidor; uno manipulado ya no llega al HTML del login ni se devuelve en `Set-Cookie`.
+- El escape HTML del login incluye las comillas (`html.escape`).
+- Los usuarios de la BD con hash antiguo (SHA-256 sin sal) se migran a PBKDF2 al iniciar
+  sesión, como ya se hacía con el admin de `config.yaml`.
+- Política de seguridad (`SECURITY.md`) con aviso privado de vulnerabilidades.
+
 ## [6.8.5] — 2026-12-01
 
 ### Cambiado

@@ -589,7 +589,12 @@ class CsrfProtection:
 
     @staticmethod
     def get_or_create_token(request: web.Request) -> str:
-        return request.cookies.get(CsrfProtection.COOKIE_NAME) or CsrfProtection.generate_token()
+        # Solo se reutiliza un token con el formato de generate_token(): uno
+        # manipulado en la cookie no llega ni al HTML del login ni a Set-Cookie.
+        token = request.cookies.get(CsrfProtection.COOKIE_NAME, "")
+        if re.fullmatch(r"[0-9a-f]{64}", token):
+            return token
+        return CsrfProtection.generate_token()
 
     @staticmethod
     def inject_token(response: web.Response, token: str, is_https: bool = True) -> None:
