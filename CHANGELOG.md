@@ -4,7 +4,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 [SemVer](https://semver.org/lang/es/). Cada versión publicada tiene su etiqueta `vX.Y.Z` y su
 release en GitHub, con la imagen Docker correspondiente en GHCR.
 
-## [Sin publicar]
+## [6.8.6] — 2026-12-02
 
 ### Seguridad
 - Login: el token CSRF de la cookie solo se reutiliza si tiene el formato que genera el
@@ -15,6 +15,11 @@ release en GitHub, con la imagen Docker correspondiente en GHCR.
 - Logs de consola: los caracteres de control de los datos de usuario se escapan (un salto de
   línea ya no falsea entradas ni una secuencia ANSI manipula la terminal).
 - Política de seguridad (`SECURITY.md`) con aviso privado de vulnerabilidades.
+
+### Corregido
+- Informe: el tipo de análisis se limpia antes de usarlo en el nombre del fichero descargado.
+- Interfaz: el aviso de dispositivos nuevos y el de no autorizados escapan lo que muestran.
+- CI con permisos mínimos del token y actions de terceros fijadas por SHA.
 
 ## [6.8.5] — 2026-12-01
 
@@ -254,6 +259,9 @@ release en GitHub, con la imagen Docker correspondiente en GHCR.
 
 Las versiones anteriores no tienen registro de cambios; su historia está en `git log`.
 
+[6.8.6]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.8.6
+[6.8.5]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.8.5
+[6.8.4]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.8.4
 [6.8.3]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.8.3
 [6.8.2]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.8.2
 [6.8.1]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.8.1
