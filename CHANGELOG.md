@@ -12,6 +12,8 @@ release en GitHub, con la imagen Docker correspondiente en GHCR.
 - El escape HTML del login incluye las comillas (`html.escape`).
 - Los usuarios de la BD con hash antiguo (SHA-256 sin sal) se migran a PBKDF2 al iniciar
   sesión, como ya se hacía con el admin de `config.yaml`.
+- Logs de consola: los caracteres de control de los datos de usuario se escapan (un salto de
+  línea ya no falsea entradas ni una secuencia ANSI manipula la terminal).
 - Política de seguridad (`SECURITY.md`) con aviso privado de vulnerabilidades.
 
 ## [6.8.5] — 2026-12-01

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -35,6 +36,9 @@ class StructuredFormatter(logging.Formatter):
         return json.dumps(entry, ensure_ascii=False)
 
 
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+
+
 class ColorFormatter(logging.Formatter):
     COLORS = {
         "DEBUG":    "\033[37m",
@@ -44,6 +48,12 @@ class ColorFormatter(logging.Formatter):
         "CRITICAL": "\033[91m",
     }
     RESET = "\033[0m"
+
+    def formatMessage(self, record: logging.LogRecord) -> str:  # noqa: N802 — nombre de logging
+        # Los datos de usuario llegan al mensaje: sin esto, un salto de línea falsea
+        # entradas y una secuencia ANSI manipula la terminal. (En JSON ya van escapados.)
+        record.message = _CONTROL.sub(lambda m: f"\\x{ord(m.group()):02x}", record.message)
+        return super().formatMessage(record)
 
     def format(self, record: logging.LogRecord) -> str:
         color = self.COLORS.get(record.levelname, "")
