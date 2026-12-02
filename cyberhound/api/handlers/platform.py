@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from datetime import datetime
 
 from aiohttp import web
@@ -470,7 +471,8 @@ class PlatformHandlers:
             # Determinar tipo de contenido
             content_type = "application/pdf" if pdf_bytes[:4] == b"%PDF" else "text/html"
             ext = "pdf" if content_type == "application/pdf" else "html"
-            filename = f"cyberhound-report-{scan_type}-{datetime.now().strftime('%Y%m%d')}.{ext}"
+            tipo = re.sub(r"[^a-z0-9_-]", "", str(scan_type).lower())[:32] or "audit"
+            filename = f"cyberhound-report-{tipo}-{datetime.now().strftime('%Y%m%d')}.{ext}"
 
             return web.Response(
                 body=pdf_bytes,
