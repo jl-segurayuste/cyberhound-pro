@@ -54,7 +54,7 @@ function _renderDashboard(stats, trend) {
   if (devEl) devEl.textContent = stats.total_assets || '—';
   const unauthEl = document.getElementById('dash-unauth');
   if (unauthEl && stats.unauthorized_assets > 0) {
-    unauthEl.innerHTML = `<span style="color:var(--red)">⚠ ${stats.unauthorized_assets} dispositivo(s) no autorizado(s)</span>`;
+    unauthEl.innerHTML = `<span style="color:var(--red)">⚠ ${esc(stats.unauthorized_assets)} dispositivo(s) no autorizado(s)</span>`;
   }
 
   // Últimos scans por tipo
@@ -303,7 +303,7 @@ function _updateHostChip(hr) {
 function _showNewAssetsAlert(ips) {
   const alert = document.createElement('div');
   alert.className = 'new-asset-alert';
-  alert.innerHTML = `⚠ Nuevos dispositivos en la red: <b>${ips.join(', ')}</b>`;
+  alert.innerHTML = `⚠ Nuevos dispositivos en la red: <b>${esc(ips.join(', '))}</b>`;
   document.getElementById('host-chips').before(alert);
   setTimeout(() => alert.remove(), 30000);
 }

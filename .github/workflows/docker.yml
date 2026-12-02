@@ -15,6 +15,9 @@ env:
   REGISTRY_GHCR: ghcr.io
   IMAGE_NAME: ${{ github.repository_owner }}/cyberhound-pro
 
+permissions:
+  contents: read
+
 jobs:
   # ── Linting (ruff) ──────────────────────────────────────────────────────────
   lint:
@@ -76,7 +79,7 @@ jobs:
             --cov-report=xml
 
       - name: Upload cobertura a Codecov
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
         if: matrix.python-version == '3.12'
         with:
           files: coverage.xml
@@ -165,12 +168,12 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1  # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
 
       - name: Login a GHCR
         if: github.event_name == 'push'
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
         with:
           registry: ${{ env.REGISTRY_GHCR }}
           username: ${{ github.actor }}
@@ -178,7 +181,7 @@ jobs:
 
       - name: Extraer metadatos
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302  # v6.2.0
         with:
           images: |
             ${{ env.REGISTRY_GHCR }}/${{ env.IMAGE_NAME }}
@@ -190,7 +193,7 @@ jobs:
 
       - name: Build y push imagen multi-arch
         id: build
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
         with:
           context: .
           platforms: linux/amd64,linux/arm64
@@ -259,7 +262,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Crear release en GitHub
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60  # v3.0.5
         with:
           body: |
             ${{ steps.changelog.outputs.notes }}
