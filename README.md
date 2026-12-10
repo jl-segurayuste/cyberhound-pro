@@ -6,7 +6,7 @@
 
 [![Versión](https://img.shields.io/badge/versión-v6.8.6-blue.svg)](cyberhound/__init__.py)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://python.org)
-[![Tests](https://img.shields.io/badge/tests-773%20passed-green.svg)](#tests)
+[![CI](https://github.com/jl-segurayuste/cyberhound-pro/actions/workflows/docker.yml/badge.svg?branch=master)](https://github.com/jl-segurayuste/cyberhound-pro/actions/workflows/docker.yml)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 
 ---
@@ -669,7 +669,7 @@ Los secretos que llegan por entorno no se copian al fichero.
 
 ## Tests
 
-**773 tests** en 59 ficheros (`tests/test_*.py`), que el CI ejecuta en Python 3.11, 3.12, 3.13 y 3.14 y otra vez contra PostgreSQL 16, además de una ejecución semanal.
+**778 tests** en 60 ficheros (`tests/test_*.py`), que el CI ejecuta en Python 3.11, 3.12, 3.13, 3.14 y 3.15 y otra vez contra PostgreSQL 16, además de una ejecución semanal.
 
 ```bash
 pip install -e ".[test]"

@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 [SemVer](https://semver.org/lang/es/). Cada versión publicada tiene su etiqueta `vX.Y.Z` y su
 release en GitHub, con la imagen Docker correspondiente en GHCR.
 
+## [Sin publicar]
+
+### Seguridad
+- Dependencias fijadas en `constraints.txt`: asyncssh 2.24.2, bcrypt 5.1.0, cryptography 51.0.1
+  (corrige dos regresiones de Fernet de la 51.0.0) e idna 3.21.
+
+### Cambiado
+- README: el badge de tests muestra el estado real del CI en vez de un número fijo; recuento de
+  tests y versiones de Python al día.
+
 ## [6.8.6] — 2026-12-02
 
 ### Seguridad
@@ -259,6 +269,7 @@ release en GitHub, con la imagen Docker correspondiente en GHCR.
 
 Las versiones anteriores no tienen registro de cambios; su historia está en `git log`.
 
+[Sin publicar]: https://github.com/jl-segurayuste/cyberhound-pro/compare/v6.8.6...HEAD
 [6.8.6]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.8.6
 [6.8.5]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.8.5
 [6.8.4]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.8.4
