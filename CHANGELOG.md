@@ -2,7 +2,8 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Cada versión publicada tiene su etiqueta `vX.Y.Z` y su
-release en GitHub, con la imagen Docker correspondiente en GHCR.
+release en GitHub, con la imagen Docker correspondiente en GHCR. La 6.4.0 no tiene etiqueta ni
+release.
 
 ## [Sin publicar]
 
@@ -248,7 +249,7 @@ release en GitHub, con la imagen Docker correspondiente en GHCR.
   conectado al canal push.
 - Descubrir red sin indicar redes en una organización usaba las del propio servidor; ahora pide las redes.
 
-## [6.4.0] — 2026-10-20
+## 6.4.0 — 2026-10-20
 
 ### Añadido
 - Multi-tenant real: BD por organización (fichero SQLite o esquema PostgreSQL), login por
@@ -280,4 +281,3 @@ Las versiones anteriores no tienen registro de cambios; su historia está en `gi
 [6.7.0]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.7.0
 [6.6.0]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.6.0
 [6.5.0]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.5.0
-[6.4.0]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.4.0
