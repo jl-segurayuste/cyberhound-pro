@@ -7,6 +7,8 @@ release.
 
 ## [Sin publicar]
 
+## [6.8.7] — 2026-12-18
+
 ### Seguridad
 - Dependencias fijadas en `constraints.txt`: asyncssh 2.24.2, bcrypt 5.1.0, cryptography 51.0.1
   (corrige dos regresiones de Fernet de la 51.0.0) e idna 3.21.
@@ -270,7 +272,8 @@ release.
 
 Las versiones anteriores no tienen registro de cambios; su historia está en `git log`.
 
-[Sin publicar]: https://github.com/jl-segurayuste/cyberhound-pro/compare/v6.8.6...HEAD
+[Sin publicar]: https://github.com/jl-segurayuste/cyberhound-pro/compare/v6.8.7...HEAD
+[6.8.7]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.8.7
 [6.8.6]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.8.6
 [6.8.5]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.8.5
 [6.8.4]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.8.4
