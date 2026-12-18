@@ -7,6 +7,11 @@ release.
 
 ## [Sin publicar]
 
+### Cambiado
+- README más corto (qué hace, capturas, requisitos, instalación y cómo se corrige y se deshace);
+  el detalle de roles, multi-tenant, checks, API, seguridad, integraciones y configuración pasa a
+  [docs/REFERENCIA.md](docs/REFERENCIA.md).
+
 ## [6.8.7] — 2026-12-18
 
 ### Seguridad

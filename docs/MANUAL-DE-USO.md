@@ -179,7 +179,7 @@ servidor (menú Sistema, Monitor y la configuración global) no le aparecen.
 En la misma tabla se fijan las **redes y dominios permitidos** de cada organización
 (`10.10.0.0/24, ejemplo-demo.es`): solo puede analizar eso, y mientras esté vacío no puede lanzar
 análisis activos. Cada organización configura sus propias notificaciones, SIEM y ticketing, con
-destinos públicos o dentro de su ámbito. Detalle en el [README](../README.md#multi-tenant).
+destinos públicos o dentro de su ámbito. Detalle en el [referencia](REFERENCIA.md#multi-tenant).
 
 ## 7. Programación y monitorización
 
