@@ -52,6 +52,7 @@ _EVENT_TYPES.forEach(t => document.addEventListener(t, _dispatch, true));
 // tests/test_frontend_integrity.py comprueba que coincide con _required_permission.
 const FN_PERMS = {
   applyFix: 'fix', applyFixRemote: 'fix', fixAll: 'fix', deleteQuarantine: 'fix', restoreQuarantine: 'fix',
+  quarantineFile: 'fix',
   runAnsiblePlaybook: 'fix',
   quickAudit: 'scan', quickDocker: 'scan', quickMalware: 'scan', quickNetwork: 'scan', runAudit: 'scan',
   runAPISecurityScan: 'scan', runCode: 'scan', runDNSScan: 'scan', runDocker: 'scan', runDockerImageScan: 'scan',
@@ -74,7 +75,7 @@ const FN_PERMS = {
 const HOST_FNS = new Set([
   'applyFix', 'fixAll', 'quickAudit', 'quickMalware', 'quickDocker', 'runAudit', 'runMalware', 'runDocker',
   'runCode', 'runServicesAudit', 'runRuntimeScan', 'runDockerImageScan', 'generateSBOM', 'downloadSBOM',
-  'deleteQuarantine', 'restoreQuarantine', 'runAnsiblePlaybook', 'updateYaraRules',
+  'deleteQuarantine', 'restoreQuarantine', 'quarantineFile', 'runAnsiblePlaybook', 'updateYaraRules',
   'saveKeys',
   'toggleScheduler', 'runSchedulerNow', 'saveAgentConfig',
   'loadKeys', 'loadMonitorStatus', 'loadSBOM', 'loadScheduler', 'loadYaraRules',   // botones "↻ Cargar"

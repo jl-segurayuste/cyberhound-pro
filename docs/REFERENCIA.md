@@ -105,7 +105,7 @@ Busca IPs, dominios, hashes (MD5/SHA1/SHA256) o emails en las fuentes con API ke
 
 ### Más
 
-- **Cuarentena**: aparta un fichero sospechoso a `<datos>/quarantine/` ofuscado (XOR, no es cifrado: evita que se ejecute o que el antivirus lo vuelva a detectar) y permite restaurarlo verificando su SHA-256.
+- **Cuarentena**: aparta un fichero sospechoso a `<datos>/quarantine/` ofuscado (XOR, no es cifrado: evita que se ejecute o que el antivirus lo vuelva a detectar) y permite restaurarlo verificando su SHA-256. Un operador solo puede aislar los que haya señalado un análisis de malware de este servidor; un administrador, cualquiera que no sea esencial.
 - **SBOM**: CycloneDX 1.4 y SPDX 2.3 de paquetes pip/npm/del sistema, con diferencias entre versiones.
 - **Compliance**: cumplimiento de ENS, ISO 27001, PCI-DSS y CIS a partir de los hallazgos, en el informe PDF y con aviso si baja de un día a otro.
 - **Informes**: HTML, PDF, JSON y playbook de Ansible con las correcciones.

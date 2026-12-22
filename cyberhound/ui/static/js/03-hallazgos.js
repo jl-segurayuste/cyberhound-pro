@@ -241,6 +241,7 @@ function _renderDrawer(f, host) {
     ${f.fixed_at ? `<div style="background:rgba(63,185,80,.12);border-radius:6px;padding:8px;font-size:.82rem;color:var(--green)">✓ Corregido el ${fmt(f.fixed_at)} por ${esc(f.fixed_by||'')}</div>` : ''}
     ${f.auto_fix && !hostLabel && !f.fixed_at ? `<button class="d-fix-btn" ${on('click', 'applyFix', f.id || f.finding_id || '', '$this')}>Aplicar corrección</button>` : ''}
     ${f.auto_fix && hostLabel && !f.fixed_at ? `<button class="d-fix-btn remote" ${on('click', 'applyFixRemote', f.id || '', hostLabel, '$this')}>Corregir en ${esc(hostLabel)}</button>` : ''}
+    ${f.file_path && !hostLabel && (f.category || '').startsWith('malware/') ? `<button class="btn-danger small" style="margin-top:12px" ${on('click', 'quarantineFile', f.file_path, f.id || f.finding_id || '', f.title)}>Enviar a cuarentena</button>` : ''}
     ${!f.auto_fix ? `<div style="margin-top:10px;padding:10px;background:var(--bg3);border-radius:6px;font-size:.82rem;color:var(--text2)">ℹ️ Esta corrección requiere revisión manual.</div>` : ''}
     <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn-secondary small" ${on('click', 'explainFinding', f.id || f.finding_id || '')}>Explicar con IA</button>

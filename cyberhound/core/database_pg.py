@@ -292,6 +292,16 @@ class DatabasePG(AccountsMixin, SchedulesMixin, RemoteFixesMixin, SSHCredentials
             scan_id,
         )
 
+    async def is_malware_file(self, file_path: str) -> bool:
+        """¿Lo señaló un análisis de malware hecho en este servidor? No valen las auditorías importadas ni los
+        informes de agentes: su contenido lo elige quien los envía."""
+        return bool(await self._fetch(
+            "SELECT 1 FROM findings f JOIN scans s ON s.id=f.scan_id WHERE f.file_path=$1 "
+            "AND f.category LIKE 'malware/%' AND s.scan_type='malware' "
+            "AND s.triggered_by IN ('manual','scheduler') LIMIT 1",
+            file_path,
+        ))
+
     async def get_score_trend(self, scan_type: str = "audit", days: int = 30) -> list[dict]:
         return await self._fetch(
             "SELECT started_at,score,total_findings,critical,high FROM scans "

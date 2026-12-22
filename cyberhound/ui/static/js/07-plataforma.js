@@ -78,23 +78,6 @@ async function deleteQuarantine(name) {
   if (d.ok) await loadQuarantine();
 }
 
-// Añadir botón de cuarentena en el drawer de findings de malware
-function openDrawerWithQuarantine(f) {
-  openDrawer(f);
-  // Si el finding tiene file_path, añadir botón de cuarentena
-  if (f.file_path && (f.category||'').includes('malware')) {
-    const body = document.getElementById('drawer-body');
-    if (body) {
-      const btn = document.createElement('button');
-      btn.className = 'btn-danger small';
-      btn.style.marginTop = '12px';
-      btn.textContent = 'Enviar a cuarentena';
-      btn.onclick = () => quarantineFile(f.file_path, f.id || f.finding_id, f.title);
-      body.appendChild(btn);
-    }
-  }
-}
-
 // ── SBOM ──────────────────────────────────────────────────────────────────────
 let _sbomData = null;
 

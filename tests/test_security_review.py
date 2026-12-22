@@ -11,6 +11,7 @@ from cyberhound.api.server import CyberHoundServer
 from cyberhound.core import auth, passwords, quarantine, totp
 from cyberhound.core.config import CyberHoundConfig
 from cyberhound.core.database import UserRecord
+from cyberhound.core.models import Finding
 from cyberhound.core.security import RateLimiter
 from cyberhound.core.totp import TOTPManager
 from cyberhound.scanners.docker_image_scan import valid_image_name
@@ -251,3 +252,23 @@ async def test_ldapsearch_no_lleva_la_clave_en_los_argumentos(monkeypatch):
     monkeypatch.setattr(ldap_audit, "command_exists", lambda _n: True)
     await ldap_audit._ldapsearch("ldap://x", "dc=x", "cn=a", "clave-ñ", "(uid=*)", ["uid"])
     assert "clave-ñ" not in seen["cmd"] and seen["pw"] == "clave-ñ"
+
+
+@pytest.mark.asyncio
+async def test_operador_solo_aisla_lo_que_detecto_un_analisis(server, tmp_path):
+    f = tmp_path / "raro.sh"
+    f.write_text("x")
+    finding = Finding(id="m1", category="malware/yara", severity="high", title="t", description="", remediation="",
+                      file_path=str(f))
+    ope, body = await _client(server, "ope"), {"filepath": str(f), "finding_id": "m1", "title": "t"}
+    for origin in ("import", "agent"):           # lo que se importa o envía un agente no cuenta
+        await server.db.complete_scan(await server.db.create_scan("malware", triggered_by=origin), [finding])
+        r = await ope.post("/api/quarantine", json=body)
+        assert r.status == 403 and f.exists(), origin
+    await server.db.complete_scan(await server.db.create_scan("malware", triggered_by="manual"), [finding])
+    r = await ope.post("/api/quarantine", json=body)
+    assert (await r.json())["ok"] and not f.exists()
+    other = tmp_path / "otro"
+    other.write_text("x")
+    r = await (await _client(server, "admin")).post("/api/quarantine", json={"filepath": str(other)})
+    assert (await r.json())["ok"] and not other.exists()

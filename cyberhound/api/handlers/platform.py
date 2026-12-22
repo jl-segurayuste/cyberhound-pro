@@ -572,6 +572,11 @@ class PlatformHandlers:
             user       = request.get(AUTH_USER, "unknown")
             if not filepath:
                 return web.json_response({"ok": False, "error": "filepath requerido"}, status=400)
+            if request.get(USER_ROLE, "admin") != "admin" and not await self.db.is_malware_file(filepath):
+                # El servidor suele ir como root: sin esto un operador retiraba cualquier fichero del sistema
+                return web.json_response({"ok": False, "error": (
+                    "Solo se pueden aislar ficheros señalados por un análisis de malware de este servidor. "
+                    "Un administrador puede aislar otros")}, status=403)
             from cyberhound.core.quarantine import quarantine_file
             ok, msg = quarantine_file(filepath, finding_id, title, quarantined_by=user)
             logger.info("Cuarentena [%s]: %s → %s", user, filepath, "OK" if ok else msg)

@@ -360,6 +360,18 @@ class Database(AccountsMixin, SchedulesMixin, RemoteFixesMixin, SSHCredentialsMi
             ) as cur:
                 return [dict(r) for r in await cur.fetchall()]
 
+    async def is_malware_file(self, file_path: str) -> bool:
+        """¿Lo señaló un análisis de malware hecho en este servidor? No valen las auditorías importadas ni los
+        informes de agentes: su contenido lo elige quien los envía."""
+        async with aiosqlite.connect(str(self.path)) as db:
+            async with db.execute(
+                "SELECT 1 FROM findings f JOIN scans s ON s.id=f.scan_id WHERE f.file_path=? "
+                "AND f.category LIKE 'malware/%' AND s.scan_type='malware' "
+                "AND s.triggered_by IN ('manual','scheduler') LIMIT 1",
+                (file_path,),
+            ) as cur:
+                return await cur.fetchone() is not None
+
     async def get_score_trend(self, scan_type: str = "audit", days: int = 30) -> list[dict]:
         async with aiosqlite.connect(str(self.path)) as db:
             db.row_factory = aiosqlite.Row

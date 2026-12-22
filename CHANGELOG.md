@@ -25,12 +25,15 @@ release.
   recuperación nuevos, y con uno de ellos se podía desactivar sin el móvil. Ahora se rechaza (409), y
   desactivarlo tiene límite de intentos.
 - Un mismo código 2FA o de recuperación ya no vale dos veces si llegan dos peticiones a la vez.
+- Cuarentena: un operador solo puede aislar ficheros señalados por un análisis de malware de este servidor
+  (antes, casi cualquiera).
 - Cuarentena: no admite los datos de CyberHound, enlaces simbólicos ni ficheros esenciales del sistema;
   restaurar en otra ruta queda para el administrador y nunca pisa un fichero existente. El fichero
   restaurado recupera sus permisos y su dueño (antes quedaba legible por todos).
 - Análisis de imágenes Docker: el nombre se valida (`--output=…` se tomaba como una opción de docker).
 
 ### Corregido
+- El botón «Enviar a cuarentena» no aparecía nunca en los hallazgos de malware.
 - Importar auditorías en CSV fallaba siempre desde la web.
 - Peticiones mal formadas (JSON que no es un objeto, tipos cambiados, texto no ASCII en el login): dan un
   error claro en vez de un 500.
