@@ -1,5 +1,7 @@
 # CyberHound Pro
 
+**Español** · [English](README.en.md)
+
 **Plataforma de auditoría, seguridad y monitoreo continuo para PYMEs**
 
 > Analiza tu red, servidores, contenedores, webs y código. Detecta vulnerabilidades, malware y configuraciones inseguras, corrige con un clic (y deshace) y vigila en tiempo real. Una instancia o varias organizaciones aisladas (multi-tenant).
