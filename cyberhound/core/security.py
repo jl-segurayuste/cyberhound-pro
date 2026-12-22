@@ -20,6 +20,7 @@ import ipaddress
 import os
 import re
 import secrets
+import ssl
 import time
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -32,6 +33,18 @@ from cyberhound.core.logging import audit_log, get_logger
 from cyberhound.core.paths import DATA_DIR
 
 logger = get_logger("security")
+
+
+def outbound_ssl() -> ssl.SSLContext | bool:
+    """TLS de los envíos que llevan credenciales (SIEM, manager de agentes): se verifica el certificado.
+
+    CH_OUTBOUND_CA_FILE añade una CA o un certificado autofirmado; CH_OUTBOUND_TLS_INSECURE=true lo desactiva."""
+    if os.environ.get("CH_OUTBOUND_TLS_INSECURE", "").strip().lower() in ("1", "true", "yes"):
+        return False
+    ctx = ssl.create_default_context()
+    if ca := os.environ.get("CH_OUTBOUND_CA_FILE", "").strip():
+        ctx.load_verify_locations(cafile=ca)
+    return ctx
 
 
 # ──────────────────────────────────────────────────────────────────────────────

@@ -17,7 +17,10 @@ import asyncio
 import ipaddress
 import re
 import socket
-from urllib.parse import urlsplit
+from contextlib import asynccontextmanager
+from urllib.parse import urljoin, urlsplit
+
+from cyberhound.core.multitenancy import DEFAULT_TENANT, current_tenant
 
 MAX_ENTRIES = 100
 _DOMAIN_RE = re.compile(r"^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
@@ -113,6 +116,32 @@ class Scope:
             if err := await self.check(str(t)):
                 return err
         return None
+
+
+@asynccontextmanager
+async def get_following(session, url: str, *, max_redirects: int = 5, **kwargs):
+    """GET que sigue redirecciones. Para una organización, sin salir a direcciones internas: si no, un
+    dominio permitido podía redirigir el análisis a la LAN del servidor (SSRF)."""
+    tenant = current_tenant.get() != DEFAULT_TENANT
+    first = host_of(url)
+    for _ in range(max_redirects + 1):
+        async with session.get(url, allow_redirects=False, **kwargs) as resp:
+            location = resp.headers.get("Location", "")
+            following = urljoin(url, location) if resp.status in (301, 302, 303, 307, 308) and location else ""
+            host = host_of(following) if following.startswith(("http://", "https://")) else ""
+            if not host or (tenant and host != first and not await _is_public(host)):
+                yield resp
+                return
+            url = following
+    raise OSError(f"Demasiadas redirecciones desde {first}")
+
+
+async def _is_public(host: str) -> bool:
+    try:
+        addrs = [ipaddress.ip_address(host)]
+    except ValueError:
+        addrs = await _resolve(host)
+    return bool(addrs) and all(a.is_global for a in addrs)
 
 
 async def _resolve(host: str) -> list:

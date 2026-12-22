@@ -22,6 +22,7 @@ import aiohttp
 
 from cyberhound.core.logging import get_logger
 from cyberhound.core.models import Finding
+from cyberhound.core.security import outbound_ssl
 
 logger = get_logger("siem")
 
@@ -184,13 +185,13 @@ class SIEMIntegration:
         """Envía via API REST de Wazuh Manager."""
         async with aiohttp.ClientSession(
             timeout=aiohttp.ClientTimeout(total=10),
-            connector=aiohttp.TCPConnector(ssl=False),
+            connector=aiohttp.TCPConnector(ssl=outbound_ssl()),
         ) as session:
             # Obtener token JWT de Wazuh
             auth = {"Authorization": aiohttp.encode_basic_auth(self.cfg.wazuh_api_user, self.cfg.wazuh_api_pass)}
             async with session.post(
                 f"{self.cfg.wazuh_api_url}/security/user/authenticate",
-                headers=auth,
+                headers=auth, allow_redirects=False,
             ) as resp:
                 data = await resp.json()
                 token = data.get("data", {}).get("token", "")
@@ -202,7 +203,7 @@ class SIEMIntegration:
             async with session.post(
                 f"{self.cfg.wazuh_api_url}/manager/alerts",
                 headers={"Authorization": f"Bearer {token}"},
-                json=event,
+                json=event, allow_redirects=False,
             ) as resp:
                 if resp.status not in (200, 201):
                     raise RuntimeError(f"Wazuh API respondió {resp.status}")
@@ -226,9 +227,9 @@ class SIEMIntegration:
 
         async with aiohttp.ClientSession(
             timeout=aiohttp.ClientTimeout(total=10),
-            connector=aiohttp.TCPConnector(ssl=False),
+            connector=aiohttp.TCPConnector(ssl=outbound_ssl()),
         ) as session:
-            async with session.post(url, json=event, headers=headers) as resp:
+            async with session.post(url, json=event, headers=headers, allow_redirects=False) as resp:
                 if resp.status not in (200, 201):
                     body = await resp.text()
                     raise RuntimeError(f"ELK respondió {resp.status}: {body[:100]}")
@@ -247,10 +248,10 @@ class SIEMIntegration:
         }
         async with aiohttp.ClientSession(
             timeout=aiohttp.ClientTimeout(total=10),
-            connector=aiohttp.TCPConnector(ssl=False),
+            connector=aiohttp.TCPConnector(ssl=outbound_ssl()),
         ) as session:
             async with session.post(
-                self.cfg.splunk_hec_url,
+                self.cfg.splunk_hec_url, allow_redirects=False,
                 json=payload,
                 headers={
                     "Authorization": f"Splunk {self.cfg.splunk_hec_token}",

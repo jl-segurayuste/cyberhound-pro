@@ -123,6 +123,13 @@ ROLE_PERMISSIONS = {
 }
 
 
+# Escrituras que hace cualquier usuario sobre lo suyo, informes y rutas con su propia clave (agentes)
+_SELF_SERVICE = (
+    "/api/me/", "/api/sessions/", "/api/tokens", "/api/auth/2fa/", "/api/report/", "/api/agent/",
+    "/api/tenant/switch", "/login", "/logout",
+)
+
+
 def _required_permission(method: str, path: str) -> str:
     """Permiso de ROLE_PERMISSIONS que exige cada petición. Leer siempre es "view"."""
     write = method not in ("GET", "HEAD", "OPTIONS")
@@ -142,6 +149,8 @@ def _required_permission(method: str, path: str) -> str:
         "/api/config/", "/api/suppressions", "/api/scheduler/", "/api/yara/", "/api/schedules",
     )):
         return "config"
+    if write and not path.startswith(_SELF_SERVICE):
+        return "users"   # ruta de escritura sin clasificar: cerrada salvo para el administrador
     return "view"
 
 

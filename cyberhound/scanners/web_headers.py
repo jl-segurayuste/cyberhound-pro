@@ -17,6 +17,7 @@ import asyncio
 
 from cyberhound.core.logging import get_logger
 from cyberhound.core.models import Finding
+from cyberhound.core.scope import get_following
 
 logger = get_logger("web_headers")
 
@@ -84,10 +85,7 @@ async def scan_url(url: str, timeout: int = 12) -> list[Finding]:
     try:
         connector = aiohttp.TCPConnector(ssl=False)
         async with aiohttp.ClientSession(connector=connector) as session:
-            async with session.get(
-                url, timeout=aiohttp.ClientTimeout(total=timeout),
-                allow_redirects=True,
-            ) as resp:
+            async with get_following(session, url, timeout=aiohttp.ClientTimeout(total=timeout)) as resp:
                 headers = {k.lower(): v for k, v in resp.headers.items()}
                 cookies = resp.headers.getall("set-cookie", [])
     except (TimeoutError, aiohttp.ClientError, OSError) as e:

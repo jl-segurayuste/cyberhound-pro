@@ -141,7 +141,7 @@ class NotificationManager:
             async with session.post(
                 self.cfg.webhook_url,
                 data=json.dumps(payload),
-                headers=headers,
+                headers=headers, allow_redirects=False,   # un 307 saltaría el control de destinos
                 timeout=aiohttp.ClientTimeout(total=15),
             ) as resp:
                 if resp.status not in (200, 201, 204):

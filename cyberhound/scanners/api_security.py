@@ -16,6 +16,7 @@ import asyncio
 
 from cyberhound.core.logging import get_logger
 from cyberhound.core.models import Finding
+from cyberhound.core.scope import get_following
 
 logger = get_logger("api_security")
 
@@ -49,10 +50,8 @@ async def _check_cors(session, url, host, timeout) -> list[Finding]:
     import aiohttp
     findings: list[Finding] = []
     try:
-        async with session.get(
-            url, headers={"Origin": EVIL_ORIGIN},
-            timeout=aiohttp.ClientTimeout(total=timeout), allow_redirects=True,
-        ) as resp:
+        async with get_following(session, url, headers={"Origin": EVIL_ORIGIN},
+                                 timeout=aiohttp.ClientTimeout(total=timeout)) as resp:
             acao = resp.headers.get("Access-Control-Allow-Origin", "")
             acac = resp.headers.get("Access-Control-Allow-Credentials", "").lower()
     except (TimeoutError, aiohttp.ClientError, OSError) as e:

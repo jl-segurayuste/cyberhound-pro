@@ -25,6 +25,7 @@ import aiohttp
 
 from cyberhound.core.logging import get_logger
 from cyberhound.core.models import Finding
+from cyberhound.core.security import outbound_ssl
 
 logger = get_logger("agent")
 
@@ -93,9 +94,9 @@ class AgentReporter:
         try:
             async with aiohttp.ClientSession(
                 timeout=aiohttp.ClientTimeout(total=30),
-                connector=aiohttp.TCPConnector(ssl=False),  # acepta certs auto-firmados
+                connector=aiohttp.TCPConnector(ssl=outbound_ssl()),  # lleva la clave del agente
             ) as session:
-                async with session.post(url, json=payload, headers=headers) as resp:
+                async with session.post(url, json=payload, headers=headers, allow_redirects=False) as resp:
                     if resp.status in (200, 201):
                         await resp.json()
                         logger.info(
@@ -135,9 +136,9 @@ class AgentReporter:
         try:
             async with aiohttp.ClientSession(
                 timeout=aiohttp.ClientTimeout(total=10),
-                connector=aiohttp.TCPConnector(ssl=False),
+                connector=aiohttp.TCPConnector(ssl=outbound_ssl()),
             ) as session:
-                async with session.post(url, json=payload, headers=headers) as resp:
+                async with session.post(url, json=payload, headers=headers, allow_redirects=False) as resp:
                     return resp.status == 200
         except Exception as e:
             logger.debug("Heartbeat falló: %s", e)

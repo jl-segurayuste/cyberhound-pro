@@ -396,6 +396,8 @@ Para cambiar la contraseña o el puerto: `cyberhound setup` (asistente) o `print
 | `CH_SECRET` | Secreto de las sesiones JWT |
 | `CH_TRUSTED_PROXIES` | Proxies inversos de confianza (IP, CIDR o nombre, separados por comas) |
 | `CH_TLS_DIR` | Dónde guardar el certificado autofirmado (por defecto `/etc/cyberhound/tls` si se puede escribir; si no, `<datos>/tls`; Docker: `/data/tls`) |
+| `CH_OUTBOUND_CA_FILE` | CA o certificado autofirmado (PEM) en el que confiar al enviar al SIEM o al manager de agentes |
+| `CH_OUTBOUND_TLS_INSECURE` | `true` = no verificar esos certificados (la clave del SIEM o del agente queda expuesta en la red) |
 | `SHODAN_API_KEY` · `VT_API_KEY` · `ABUSEIPDB_KEY` · `GREYNOISE_KEY` · `OTX_KEY` · `HIBP_API_KEY` | Threat intelligence |
 | `CH_SMTP_PASSWORD` · `CH_WEBHOOK_URL` | Notificaciones |
 | `CH_WAZUH_URL` · `CH_WAZUH_USER` · `CH_WAZUH_PASS` | API de Wazuh |
