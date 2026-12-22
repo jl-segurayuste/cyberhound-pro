@@ -9,6 +9,7 @@ from cyberhound.api.common import (
     _scope_status,
 )
 from cyberhound.core.logging import get_logger
+from cyberhound.core.security import InputValidator, ValidationError
 from cyberhound.core.web_keys import AUTH_USER
 
 logger = get_logger("api")
@@ -122,7 +123,10 @@ class DataHandlers:
     async def api_discover(self, request: web.Request) -> web.Response:
         try:
             networks_raw = request.rel_url.query.get("networks", "")
-            networks = [n.strip() for n in networks_raw.split(",") if n.strip()] or None
+            try:
+                networks = InputValidator.network_list(networks_raw) or None
+            except ValidationError as e:
+                return web.json_response({"error": str(e)}, status=400)
             if err := await self._out_of_scope(networks or []):
                 return web.json_response({"error": err}, status=_scope_status(err))
             from cyberhound.scanners.network import NetworkScanner

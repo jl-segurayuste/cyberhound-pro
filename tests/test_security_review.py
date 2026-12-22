@@ -207,3 +207,47 @@ def test_nombre_de_imagen_no_puede_ser_una_opcion():
     assert valid_image_name("ghcr.io/a/b:1.0") and valid_image_name("nginx@sha256:" + "a" * 64)
     for bad in ("--output=/etc/x", "-v", "", "a b", "a;id", None, 5):
         assert not valid_image_name(bad)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("networks", ["--script=/tmp/x.nse", "-oN,/tmp/x", "10.0.0.0/24,-iL", "10.0.0.0/8", "a b"])
+async def test_discover_no_pasa_opciones_a_nmap(server, monkeypatch, networks):
+    from cyberhound.scanners import network
+
+    commands = []
+
+    async def fake(cmd, **_kw):
+        commands.append(cmd)
+        return type("P", (), {"stdout": "", "stderr": "", "returncode": 0})()
+
+    monkeypatch.setattr(network, "run_command", fake)
+    monkeypatch.setattr(network, "command_exists", lambda name: name == "nmap")
+    c = await _client(server, "admin")
+    r = await c.get("/api/network/discover", params={"networks": networks})
+    assert r.status == 400
+    assert not [cmd for cmd in commands if cmd[0] == "nmap"]
+    # Y aunque otro camino se olvide de validar, el escáner tampoco lo lanza
+    await network.NetworkScanner().discover_hosts(networks=[networks])
+    if networks != "10.0.0.0/8":
+        assert not [cmd for cmd in commands if cmd[0] == "nmap"]
+    r = await c.get("/api/network/discover", params={"networks": "192.0.2.0/24"})
+    assert r.status == 200
+    assert commands and ["nmap", "-sn", "-T4", "--open", "-oG", "-", "192.0.2.0/24"] in commands
+
+
+@pytest.mark.asyncio
+async def test_ldapsearch_no_lleva_la_clave_en_los_argumentos(monkeypatch):
+    from pathlib import Path
+
+    from cyberhound.scanners import ldap_audit
+
+    seen = {}
+
+    async def fake(cmd, **_kw):
+        seen["cmd"], seen["pw"] = cmd, Path(cmd[cmd.index("-y") + 1]).read_text()
+        return type("P", (), {"stdout": "", "stderr": "", "returncode": 0})()
+
+    monkeypatch.setattr(ldap_audit, "run_command", fake)
+    monkeypatch.setattr(ldap_audit, "command_exists", lambda _n: True)
+    await ldap_audit._ldapsearch("ldap://x", "dc=x", "cn=a", "clave-ñ", "(uid=*)", ["uid"])
+    assert "clave-ñ" not in seen["cmd"] and seen["pw"] == "clave-ñ"

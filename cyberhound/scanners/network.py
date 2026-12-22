@@ -14,6 +14,7 @@ No requiere agentes en los hosts remotos para la fase de descubrimiento.
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
@@ -169,6 +170,13 @@ class NetworkScanner:
     async def _ping_sweep(self, network: str) -> list[str]:
         if not self._has_nmap:
             return []
+        # nmap acepta opciones en cualquier posición y no tiene `--`: un «--script=…» como red
+        # ejecutaría código.
+        try:
+            ipaddress.ip_network(network, strict=False)
+        except ValueError:
+            logger.error("Red no válida, no se escanea: %r", network)
+            return []
         try:
             proc = await run_command(
                 ["nmap", "-sn", "-T4", "--open", "-oG", "-", network],
@@ -220,6 +228,7 @@ class NetworkScanner:
         vuln_scan=True activa los NSE scripts de vulnerabilidades (más lento).
         """
         device = NetworkDevice(ip=ip)
+        ipaddress.ip_address(ip)      # ValueError si no lo es: va tal cual a dig y nmap
 
         if not self._has_nmap:
             device.scan_status = "no_nmap"

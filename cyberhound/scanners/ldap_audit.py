@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+import tempfile
 from pathlib import Path
 
 from cyberhound.core.executor import command_exists, run_command
@@ -90,12 +91,15 @@ async def _ldapsearch(uri: str, base: str, binddn: str,
     if not command_exists("ldapsearch"):
         return []
 
-    cmd = ["ldapsearch", "-LLL", "-x",
-           "-H", uri, "-b", base,
-           "-D", binddn, "-w", bindpw,
-           filter_str] + attrs
-
-    proc = await run_command(cmd, timeout=30, check=False)
+    # Por fichero (solo legible por su dueño): con -w la contraseña se veía en la lista de procesos
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8") as pw:
+        pw.write(bindpw)
+        pw.flush()
+        cmd = ["ldapsearch", "-LLL", "-x",
+               "-H", uri, "-b", base,
+               "-D", binddn, "-y", pw.name,
+               filter_str] + attrs
+        proc = await run_command(cmd, timeout=30, check=False)
     if proc.returncode != 0:
         logger.debug("ldapsearch error: %s", proc.stderr[:100])
         return []

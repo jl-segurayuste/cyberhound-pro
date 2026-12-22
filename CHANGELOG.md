@@ -8,6 +8,10 @@ release.
 ## [Sin publicar]
 
 ### Seguridad
+- Descubrimiento de red (`GET /api/network/discover`): `networks` llegaba a nmap sin validar, así que un
+  operador podía pasarle opciones (`--script=…`, `-oN …`) y ejecutar código o escribir ficheros en el
+  servidor. Ahora solo se admiten redes CIDR, y el escáner vuelve a comprobarlo antes de lanzar nmap.
+- Auditoría LDAP: la contraseña ya no se ve en la lista de procesos mientras dura la consulta.
 - 2FA al entrar: acertar la contraseña ponía a cero el contador de intentos, así que quien la conociera
   podía probar códigos sin límite. El contador ya solo se reinicia al acertar el código, y además del
   límite por IP hay uno por cuenta.
