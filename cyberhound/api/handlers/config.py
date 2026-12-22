@@ -36,7 +36,7 @@ class ConfigHandlers:
             body = await _read_json(request)
             for attr in ("shodan", "virustotal", "abuseipdb", "greynoise", "otx", "hibp"):
                 v = body.get(attr, "")
-                if v and not v.endswith("***"):
+                if v and isinstance(v, str) and not v.endswith("***"):
                     setattr(self.cfg.api_keys, attr, v)
             self.cfg.save()
             return web.json_response({"ok": True})

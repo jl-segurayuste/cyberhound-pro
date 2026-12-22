@@ -23,7 +23,7 @@ _DKLEN = 32
 def hash_password(password: str, *, iterations: int = ITERATIONS) -> str:
     """Devuelve el hash salado de la contraseña en el formato nuevo."""
     salt = secrets.token_bytes(_SALT_BYTES)
-    dk = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, iterations, _DKLEN)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8", "surrogatepass"), salt, iterations, _DKLEN)
     return f"{_ALGO}${iterations}${salt.hex()}${dk.hex()}"
 
 
@@ -37,13 +37,13 @@ def _verify_pbkdf2(password: str, stored: str) -> bool:
         expected = bytes.fromhex(hash_hex)
     except (ValueError, AttributeError):
         return False
-    dk = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, iterations, len(expected))
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8", "surrogatepass"), salt, iterations, len(expected))
     return hmac.compare_digest(dk, expected)
 
 
 def _verify_legacy_sha256(password: str, stored: str) -> bool:
     """Verifica el formato antiguo (SHA-256 sin sal, 64 hex)."""
-    given = hashlib.sha256(password.encode()).hexdigest()
+    given = hashlib.sha256(password.encode("utf-8", "surrogatepass")).hexdigest()
     return hmac.compare_digest(given, stored)
 
 

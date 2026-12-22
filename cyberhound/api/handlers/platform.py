@@ -8,6 +8,7 @@ from datetime import datetime
 from aiohttp import web
 
 from cyberhound.api.common import (
+    BAD_INPUT,
     _read_json,
     _scope_status,
 )
@@ -152,6 +153,9 @@ class PlatformHandlers:
                 "output":  job.output[-3000:] if job.output else "",
                 "playbook": playbook[:2000],
             })
+        except BAD_INPUT as e:
+            logger.warning("api_ansible_run: petición no válida: %s", e, exc_info=True)
+            return web.json_response({"error": f"Petición no válida: {e}"}, status=400)
         except Exception as e:
             logger.error("api_ansible_run: %s", e, exc_info=True)
             return web.json_response({"error": str(e)}, status=500)
@@ -207,8 +211,10 @@ class PlatformHandlers:
 
     async def api_tenant_update(self, request: web.Request) -> web.Response:
         try:
-            t = self.tenants.update(request.match_info["slug"], **(await _read_json(request)))
-        except ValueError as e:
+            body = await _read_json(request)
+            body.pop("slug", None)      # el de la URL manda; repetido hacía fallar la llamada
+            t = self.tenants.update(request.match_info["slug"], **body)
+        except (ValueError, TypeError) as e:
             return web.json_response({"error": str(e)}, status=400)
         if not t:
             return web.json_response({"error": "Tenant no encontrado"}, status=404)
@@ -266,6 +272,9 @@ class PlatformHandlers:
                 "count":    len(findings),
                 "findings": [f.to_dict() for f in findings],
             })
+        except BAD_INPUT as e:
+            logger.warning("api_runtime_scan: petición no válida: %s", e, exc_info=True)
+            return web.json_response({"error": f"Petición no válida: {e}"}, status=400)
         except Exception as e:
             logger.error("api_runtime_scan: %s", e, exc_info=True)
             return web.json_response({"error": str(e)}, status=500)
@@ -321,6 +330,8 @@ class PlatformHandlers:
           - scan_type: (opcional) tipo de scan a crear (default: "imported")
           - target: (opcional) objetivo/host del scan
         """
+        if not request.content_type.startswith("multipart/"):
+            return web.json_response({"error": "Envía el fichero como multipart/form-data (campo 'file')"}, status=400)
         try:
             reader = await request.multipart()
             content = b""
@@ -332,7 +343,7 @@ class PlatformHandlers:
             async for part in reader:
                 if part.name == "file":
                     filename = part.filename or "upload"
-                    content = await part.read(decode=True)
+                    content = bytes(await part.read(decode=True))   # aiohttp da un bytearray: el CSV y el JSON fallaban siempre
                 elif part.name == "format":
                     fmt = (await part.read(decode=True)).decode().strip()
                 elif part.name == "scan_type":
@@ -395,7 +406,10 @@ class PlatformHandlers:
         """Análisis profundo del filesystem de imágenes Docker."""
         try:
             body      = await _read_json(request)
+            from cyberhound.scanners.docker_image_scan import valid_image_name
             images    = body.get("images") or None
+            if images is not None and not (isinstance(images, list) and all(valid_image_name(i) for i in images)):
+                return web.json_response({"error": "Nombre de imagen no válido"}, status=400)
             deep      = body.get("deep", True)
             max_imgs  = min(int(body.get("max_images", 5)), 10)
             max_mb    = int(body.get("max_size_mb", 200))
@@ -414,6 +428,9 @@ class PlatformHandlers:
                 "count":    len(findings),
                 "findings": [f.to_dict() for f in findings],
             })
+        except BAD_INPUT as e:
+            logger.warning("api_docker_image_scan: petición no válida: %s", e, exc_info=True)
+            return web.json_response({"error": f"Petición no válida: {e}"}, status=400)
         except Exception as e:
             logger.error("api_docker_image_scan: %s", e, exc_info=True)
             return web.json_response({"error": str(e)}, status=500)
@@ -479,6 +496,9 @@ class PlatformHandlers:
                 content_type=content_type,
                 headers={"Content-Disposition": f"attachment; filename={filename}"},
             )
+        except BAD_INPUT as e:
+            logger.warning("api_report_pdf: petición no válida: %s", e, exc_info=True)
+            return web.json_response({"error": f"Petición no válida: {e}"}, status=400)
         except Exception as e:
             logger.error("api_report_pdf: %s", e, exc_info=True)
             return web.json_response({"error": str(e)}, status=500)
@@ -509,6 +529,9 @@ class PlatformHandlers:
             from cyberhound.scanners.compliance import analyze_compliance, compliance_to_dict
             results = analyze_compliance(findings, frameworks=frameworks)
             return web.json_response(compliance_to_dict(results))
+        except BAD_INPUT as e:
+            logger.warning("api_compliance: petición no válida: %s", e, exc_info=True)
+            return web.json_response({"error": f"Petición no válida: {e}"}, status=400)
         except Exception as e:
             logger.error("api_compliance: %s", e, exc_info=True)
             return web.json_response({"error": str(e)}, status=500)
@@ -561,6 +584,11 @@ class PlatformHandlers:
             name = request.match_info["name"]
             body = await _read_json(request)
             restore_path = body.get("path") or None
+            if restore_path and request.get(USER_ROLE, "admin") != "admin":
+                # El servidor suele ir como root: elegir la ruta equivale a escribir en cualquier sitio
+                return web.json_response({"ok": False, "error": "Solo un administrador puede restaurar en otra ruta"},
+                                         status=403)
+            restore_path = str(restore_path) if restore_path else None
             from cyberhound.core.quarantine import restore_file
             ok, msg = restore_file(name, restore_path)
             return web.json_response({"ok": ok, "message": msg})
@@ -648,6 +676,9 @@ class PlatformHandlers:
                 return web.Response(body=content.encode(), content_type="text/yaml",
                                     headers={"Content-Disposition": "attachment; filename=remediation.yml"})
             return web.json_response({"error": f"Formato desconocido: {fmt}"}, status=400)
+        except BAD_INPUT as e:
+            logger.warning("api_report: petición no válida: %s", e, exc_info=True)
+            return web.json_response({"error": f"Petición no válida: {e}"}, status=400)
         except Exception as e:
             logger.error("api_report: %s", e, exc_info=True)
             return web.json_response({"error": str(e)}, status=500)

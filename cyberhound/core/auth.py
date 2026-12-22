@@ -50,7 +50,18 @@ _DUMMY_HASH = passwords.hash_password(secrets.token_hex(16))
 
 # Rate limiter global para /login (5 intentos / 15 minutos)
 _login_rate_limiter = RateLimiter(max_attempts=5, window_seconds=900, block_seconds=900)
+# Códigos 2FA fallidos por cuenta (al entrar y al desactivarlo desde una sesión abierta)
+_code_rate_limiter = RateLimiter(max_attempts=5, window_seconds=900, block_seconds=900)
 _csrf = CsrfProtection()
+
+
+async def code_attempts_allowed(tenant: str, username: str) -> tuple[bool, int]:
+    return await _code_rate_limiter.is_allowed(f"2fa:{tenant}:{username}")
+
+
+async def record_code_attempt(tenant: str, username: str, ok: bool) -> None:
+    key = f"2fa:{tenant}:{username}"
+    await (_code_rate_limiter.record_success(key) if ok else _code_rate_limiter.record_failure(key))
 
 
 class AuthConfig:
@@ -351,6 +362,7 @@ def setup_auth_routes(app: web.Application, cfg: AuthConfig) -> None:
         while True:
             await asyncio.sleep(300)
             await _login_rate_limiter.cleanup_expired()
+            await _code_rate_limiter.cleanup_expired()
 
     async def on_startup(app):
         app[RL_CLEANUP_KEY] = asyncio.ensure_future(_cleanup_task())
@@ -410,7 +422,8 @@ def setup_auth_routes(app: web.Application, cfg: AuthConfig) -> None:
             # Redirigir al login para que el navegador obtenga la cookie
             raise web.HTTPFound("/login?error=Sesión+expirada.+Intenta+de+nuevo.")
 
-        if not isinstance(form_token, str) or not form_token or not secrets.compare_digest(cookie_token, form_token):
+        if not isinstance(form_token, str) or not form_token or \
+                not secrets.compare_digest(cookie_token.encode("utf-8", "replace"), form_token.encode("utf-8", "replace")):
             logger.warning("Login CSRF: token inválido desde %s", ip)
             audit_log.auth_failure(ip, "CSRF mismatch en /login")
             raise web.HTTPFound("/login?error=Error+de+seguridad.+Recarga+la+página.")
@@ -436,6 +449,10 @@ def setup_auth_routes(app: web.Application, cfg: AuthConfig) -> None:
                 return response
 
             code = str(data.get("code", "")).strip()
+            # Además del límite por IP, uno por cuenta: cambiando de IP no se ganan intentos
+            allowed, wait = await code_attempts_allowed(pending_tenant, pending_user)
+            if not allowed:
+                raise web.HTTPFound(f"/login?error=Demasiados+intentos.+Espera+{wait}+segundos.")
             from cyberhound.core.totp import TOTPManager
             ctx = current_tenant.set(pending_tenant)
             try:
@@ -445,6 +462,7 @@ def setup_auth_routes(app: web.Application, cfg: AuthConfig) -> None:
                 )
             finally:
                 current_tenant.reset(ctx)
+            await record_code_attempt(pending_tenant, pending_user, ok)
             if not ok:
                 blocked, block_time = await _login_rate_limiter.record_failure(ip)
                 audit_log.auth_failure(ip, f"2FA incorrecto para '{pending_user}'")
@@ -507,7 +525,10 @@ def setup_auth_routes(app: web.Application, cfg: AuthConfig) -> None:
             raise web.HTTPFound("/login?error=Credenciales+incorrectas")
 
         # ── Contraseña correcta ──────────────────────────────────────────────
-        await _login_rate_limiter.record_success(ip)
+        # Con 2FA el contador NO se pone a cero hasta acertar el código: si no, repitiendo la contraseña
+        # cada pocos intentos se podían probar códigos sin límite.
+        if not (db_user and db_user.get("totp_enabled")):
+            await _login_rate_limiter.record_success(ip)
 
         # Rehash transparente: si el hash almacenado es del formato antiguo
         # (SHA-256 sin sal), se migra a PBKDF2 ahora que tenemos la contraseña en

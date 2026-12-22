@@ -39,24 +39,19 @@ logger = get_logger("api")
 
 async def _read_json(request) -> dict:
     """
-    Lee el body JSON de un request de forma robusta.
-    Maneja: whitespace extra, encoding issues, body vacío.
-    Fallback a {} si el body está vacío o no es JSON válido.
+    Body JSON de la petición como diccionario. {} si está vacío, no es JSON válido o no es un
+    objeto (una lista o un número hacían fallar a los handlers con un error 500).
     """
     import json as _json
     try:
-        raw = await request.read()
-        if not raw or not raw.strip():
-            return {}
-        # Limpiar whitespace al final que puede causar "Extra data"
-        text = raw.strip().decode("utf-8", errors="replace")
-        return _json.loads(text)
-    except Exception:
-        # Intentar con el método nativo de aiohttp
-        try:
-            return await _read_json(request)
-        except Exception:
-            return {}
+        data = _json.loads((await request.read()).strip().decode("utf-8", errors="replace") or "{}")
+    except (ValueError, RecursionError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+# Datos de la petición con un tipo que no toca: 400, no 500
+BAD_INPUT = (ValueError, TypeError, AttributeError, KeyError)
 
 
 # ── Repositorios de reglas YARA públicos ──────────────────────────────────────

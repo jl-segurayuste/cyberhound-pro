@@ -16,6 +16,7 @@ Implementación:
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import secrets
@@ -78,7 +79,7 @@ def find_matching_step(secret: str, code: str, timestamp: float | None = None) -
     if not code or not isinstance(code, str):
         return None
     code = code.strip().replace(" ", "")
-    if len(code) != TOTP_DIGITS or not code.isdigit():
+    if len(code) != TOTP_DIGITS or not (code.isascii() and code.isdigit()):   # compare_digest solo admite ASCII
         return None
 
     ts = timestamp or time.time()
@@ -176,7 +177,7 @@ def verify_recovery_code(code: str, hashed_codes: list[str]) -> str | None:
     Devuelve el hash del código usado (para marcarlo como consumido) o None.
     """
     normalized = code.strip().upper().replace("-", "").replace(" ", "")
-    code_hash = hashlib.sha256(normalized.encode()).hexdigest()
+    code_hash = hashlib.sha256(normalized.encode("utf-8", "surrogatepass")).hexdigest()
     for h in hashed_codes:
         if hmac.compare_digest(h, code_hash):
             return h
@@ -220,6 +221,15 @@ def unseal_secret(value: str | None, key: str | None) -> str | None:
 
 # ── Gestión de 2FA en DB ──────────────────────────────────────────────────────
 
+# Leer el último código usado y anotar el nuevo es una sola operación: con dos peticiones a la vez, el mismo
+# código (o el mismo código de recuperación) valía dos veces.
+_VERIFY_LOCK = asyncio.Lock()
+
+
+class TOTPAlreadyActive(Exception):
+    """El 2FA ya está activo: para cambiarlo hay que desactivarlo antes con un código."""
+
+
 class TOTPManager:
     """
     Gestiona el ciclo completo de 2FA para un usuario.
@@ -236,6 +246,11 @@ class TOTPManager:
         Devuelve el secreto, URI y QR code SVG para mostrar al usuario.
         El 2FA NO se activa hasta que el usuario verifique el primer código.
         """
+        user = await self.db.get_user(username)
+        if user and user.get("totp_enabled"):
+            # Antes se generaban códigos de recuperación nuevos sin pedir nada: con una sesión robada
+            # bastaba uno de ellos para desactivar el 2FA.
+            raise TOTPAlreadyActive("El 2FA ya está activo: desactívalo antes con un código")
         secret = generate_secret()
         uri    = get_totp_uri(secret, username)
         qr_svg = generate_qr_svg(uri)
@@ -276,6 +291,10 @@ class TOTPManager:
         Devuelve (válido, razón).
         Acepta tanto códigos TOTP como códigos de recuperación.
         """
+        async with _VERIFY_LOCK:
+            return await self._verify(username, code)
+
+    async def _verify(self, username: str, code: str) -> tuple[bool, str]:
         user = await self.db.get_user(username)
         if not user or not user.get("totp_enabled"):
             return True, "2FA no activo"  # sin 2FA, pasa siempre

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import secrets
 from datetime import UTC, datetime
 from pathlib import Path
@@ -49,6 +50,13 @@ def _file_sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def _write_new(path: Path, data: bytes, mode: int) -> None:
+    """Crea el fichero ya con sus permisos; falla si existe (también si es un enlace)."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
+    with os.fdopen(fd, "wb") as f:
+        f.write(data)
+
+
 def _load_meta() -> dict:
     QUARANTINE_DIR.mkdir(parents=True, exist_ok=True)
     if QUARANTINE_META.exists():
@@ -62,6 +70,24 @@ def _load_meta() -> dict:
 def _save_meta(meta: dict) -> None:
     QUARANTINE_META.write_text(json.dumps(meta, indent=2))
     QUARANTINE_META.chmod(0o600)
+
+
+def _refusal(src: Path) -> str | None:
+    """Motivo para no tocar un fichero: enlaces, datos del propio CyberHound (config.yaml lleva el secreto de
+    las sesiones) y lo que dejaría el sistema sin arrancar o sin poder entrar."""
+    if src.is_symlink():
+        return "Es un enlace simbólico: indica el fichero real"
+    real = src.resolve()
+    if real.is_relative_to(DATA_DIR.resolve()):
+        return "Es un fichero de datos de CyberHound"
+    if str(real) in _SYSTEM_FILES or any(real.is_relative_to(d) for d in _SYSTEM_DIRS):
+        return "Es un fichero esencial del sistema: revísalo a mano"
+    return None
+
+
+_SYSTEM_FILES = {"/etc/passwd", "/etc/shadow", "/etc/group", "/etc/gshadow", "/etc/sudoers", "/etc/fstab",
+                 "/etc/ssh/sshd_config", "/etc/nsswitch.conf", "/etc/ld.so.conf", "/etc/ld.so.cache"}
+_SYSTEM_DIRS = ("/proc", "/sys", "/dev", "/boot", "/etc/pam.d")
 
 
 # ── Operaciones ───────────────────────────────────────────────────────────────
@@ -83,6 +109,9 @@ def quarantine_file(
     if not src.is_file():
         return False, f"No es un fichero regular: {filepath}"
 
+    if reason := _refusal(src):
+        return False, f"No se puede poner en cuarentena {filepath}. {reason}"
+
     QUARANTINE_DIR.mkdir(parents=True, exist_ok=True)
 
     # Nombre único en cuarentena
@@ -94,12 +123,12 @@ def quarantine_file(
     try:
         # Calcular hash antes de mover
         file_hash = _file_sha256(src)
-        file_size = src.stat().st_size
+        st = src.stat()
+        file_size = st.st_size
 
         # Leer, cifrar con XOR y guardar en cuarentena
         raw = src.read_bytes()
-        dst.write_bytes(_xor_bytes(raw, QUARANTINE_KEY))
-        dst.chmod(0o600)
+        _write_new(dst, _xor_bytes(raw, QUARANTINE_KEY), 0o600)
 
         # Eliminar el original
         src.unlink()
@@ -114,6 +143,9 @@ def quarantine_file(
             "finding_title":   finding_title,
             "sha256":          file_hash,
             "size_bytes":      file_size,
+            "mode":            st.st_mode & 0o7777,
+            "uid":             st.st_uid,
+            "gid":             st.st_gid,
             "quarantined_at":  ts.isoformat(),
             "quarantined_by":  quarantined_by,
             "restored":        False,
@@ -153,12 +185,18 @@ def restore_file(quarantine_name: str, restore_path: str | None = None) -> tuple
         return False, f"Fichero de cuarentena no encontrado: {src}"
 
     dst = Path(restore_path or item["original_path"])
+    if dst.is_symlink() or dst.exists():
+        return False, f"Ya existe {dst}: muévelo o bórralo antes de restaurar"
     try:
         # Descifrar y restaurar
         encrypted = src.read_bytes()
         original  = _xor_bytes(encrypted, QUARANTINE_KEY)
         dst.parent.mkdir(parents=True, exist_ok=True)
-        dst.write_bytes(original)
+        # Con sus permisos y dueño de antes: se restauraba legible por todos y a nombre de root
+        _write_new(dst, original, 0o600)
+        if "uid" in item and os.geteuid() == 0:
+            os.chown(dst, item["uid"], item["gid"])
+        dst.chmod(item.get("mode", 0o600))
 
         # Verificar integridad
         restored_hash = _file_sha256(dst)

@@ -85,6 +85,12 @@ def _f(id, category, severity, title, description, remediation,
     )
 
 
+def valid_image_name(name) -> bool:
+    """Referencia de imagen (repo[:tag][@sha256:…]). Empieza por letra o número: «--output=…» se
+    interpretaba como una opción de docker, no como una imagen."""
+    return isinstance(name, str) and bool(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/:@-]{0,254}", name))
+
+
 async def _get_image_list() -> list[str]:
     """Lista de imágenes locales (repo:tag)."""
     proc = await run_command(

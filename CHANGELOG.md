@@ -7,7 +7,27 @@ release.
 
 ## [Sin publicar]
 
+### Seguridad
+- 2FA al entrar: acertar la contraseña ponía a cero el contador de intentos, así que quien la conociera
+  podía probar códigos sin límite. El contador ya solo se reinicia al acertar el código, y además del
+  límite por IP hay uno por cuenta.
+- 2FA desde una sesión abierta: pedir otra vez la configuración con el 2FA activo generaba códigos de
+  recuperación nuevos, y con uno de ellos se podía desactivar sin el móvil. Ahora se rechaza (409), y
+  desactivarlo tiene límite de intentos.
+- Un mismo código 2FA o de recuperación ya no vale dos veces si llegan dos peticiones a la vez.
+- Cuarentena: no admite los datos de CyberHound, enlaces simbólicos ni ficheros esenciales del sistema;
+  restaurar en otra ruta queda para el administrador y nunca pisa un fichero existente. El fichero
+  restaurado recupera sus permisos y su dueño (antes quedaba legible por todos).
+- Análisis de imágenes Docker: el nombre se valida (`--output=…` se tomaba como una opción de docker).
+
+### Corregido
+- Importar auditorías en CSV fallaba siempre desde la web.
+- Peticiones mal formadas (JSON que no es un objeto, tipos cambiados, texto no ASCII en el login): dan un
+  error claro en vez de un 500.
+
 ### Cambiado
+- Dependencias fijadas: asyncssh 2.25.0 (corrige varios avisos de seguridad; ya no acepta por defecto
+  firmas RSA con SHA-1), idna 3.22, multidict 7.3.0 y PyYAML 6.0.5.
 - README más corto (qué hace, capturas, requisitos, instalación y cómo se corrige y se deshace);
   el detalle de roles, multi-tenant, checks, API, seguridad, integraciones y configuración pasa a
   [docs/REFERENCIA.md](docs/REFERENCIA.md).

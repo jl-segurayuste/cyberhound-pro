@@ -15,7 +15,9 @@ from cyberhound.api.common import (
 from cyberhound.core import passwords
 from cyberhound.core.auth import (
     cap_role,
+    code_attempts_allowed,
     make_api_token,
+    record_code_attempt,
 )
 from cyberhound.core.database import UserRecord
 from cyberhound.core.logging import get_logger
@@ -94,7 +96,7 @@ class AccountHandlers:
                     return web.json_response({"error": "Rol inválido"}, status=400)
                 updates["role"] = body["role"]
             if "password" in body:
-                if len(body["password"]) < 8:
+                if not isinstance(body["password"], str) or len(body["password"]) < 8:
                     return web.json_response({"error": "Contraseña mínimo 8 caracteres"}, status=400)
                 updates["password_hash"] = passwords.hash_password(body["password"])
             if "active" in body:
@@ -278,9 +280,12 @@ class AccountHandlers:
         user = request.get(AUTH_USER, "")
         if not user:
             return web.json_response({"error": "Sin sesión"}, status=401)
-        from cyberhound.core.totp import TOTPManager
+        from cyberhound.core.totp import TOTPAlreadyActive, TOTPManager
         mgr = TOTPManager(self.db, request.app[AUTH_CONFIG_KEY].secret)
-        data = await mgr.setup_2fa(user)
+        try:
+            data = await mgr.setup_2fa(user)
+        except TOTPAlreadyActive as e:
+            return web.json_response({"error": str(e)}, status=409)
         return web.json_response({
             "secret":         data["secret"],
             "uri":            data["uri"],
@@ -324,7 +329,13 @@ class AccountHandlers:
         status = await self.db.get_user(user)
         if status and status.get("totp_enabled"):
             code = str((await _read_json(request)).get("code", "")).strip()
+            tenant = request.get(AUTH_TENANT, DEFAULT_TENANT)
+            allowed, wait = await code_attempts_allowed(tenant, user)
+            if not allowed:
+                return web.json_response({"ok": False, "error": f"Demasiados intentos. Espera {wait} segundos."},
+                                         status=429, headers={"Retry-After": str(wait)})
             ok, _reason = await mgr.verify(user, code)
+            await record_code_attempt(tenant, user, ok)
             if not ok:
                 await self._audit(request, "2fa_disable", user, "código incorrecto", ok=False, own=True)
                 return web.json_response({"ok": False, "error": "Código incorrecto"}, status=400)
