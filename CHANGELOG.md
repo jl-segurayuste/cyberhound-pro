@@ -7,6 +7,8 @@ release.
 
 ## [Sin publicar]
 
+## [6.9.0] — 2026-12-24
+
 ### Seguridad
 - Descubrimiento de red (`GET /api/network/discover`): `networks` llegaba a nmap sin validar, así que un
   operador podía pasarle opciones (`--script=…`, `-oN …`) y ejecutar código o escribir ficheros en el
@@ -310,7 +312,8 @@ release.
 
 Las versiones anteriores no tienen registro de cambios; su historia está en `git log`.
 
-[Sin publicar]: https://github.com/jl-segurayuste/cyberhound-pro/compare/v6.8.7...HEAD
+[Sin publicar]: https://github.com/jl-segurayuste/cyberhound-pro/compare/v6.9.0...HEAD
+[6.9.0]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.9.0
 [6.8.7]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.8.7
 [6.8.6]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.8.6
 [6.8.5]: https://github.com/jl-segurayuste/cyberhound-pro/releases/tag/v6.8.5
