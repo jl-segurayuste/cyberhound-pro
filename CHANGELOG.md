@@ -7,6 +7,12 @@ release.
 
 ## [Sin publicar]
 
+### Corregido
+- Cumplimiento: los códigos del ENS no correspondían a las medidas del RD 311/2022 (`mp.si.2`, que es
+  criptografía, salía como configuración del sistema) y los de ISO 27001 eran de la edición de 2013.
+  Ahora se usan los códigos y nombres vigentes. **Cambio a tener en cuenta:** varía el número de
+  controles, así que los porcentajes de ENS e ISO no son comparables con los de informes anteriores.
+
 ## [6.9.0] — 2026-12-24
 
 ### Seguridad

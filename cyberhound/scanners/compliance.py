@@ -29,168 +29,230 @@ class Control:
     priority:    str = "medium"   # low | medium | high | critical
 
 
+# ── Nombres oficiales de las medidas y controles usados ──────────────────────
+
+# RD 311/2022, anexo II: https://www.boe.es/buscar/act.php?id=BOE-A-2022-7191
+ENS_MEASURES: dict[str, str] = {
+    "op.acc.1": "Identificación",
+    "op.acc.2": "Requisitos de acceso",
+    "op.acc.4": "Proceso de gestión de derechos de acceso",
+    "op.acc.6": "Mecanismo de autenticación (usuarios de la organización)",
+    "op.exp.2": "Configuración de seguridad",
+    "op.exp.3": "Gestión de la configuración de seguridad",
+    "op.exp.4": "Mantenimiento y actualizaciones de seguridad",
+    "op.exp.6": "Protección frente a código dañino",
+    "op.exp.8": "Registro de la actividad",
+    "op.mon.1": "Detección de intrusión",
+    "mp.com.1": "Perímetro seguro",
+    "mp.s.2":   "Protección de servicios y aplicaciones web",
+}
+
+ENS_SECTIONS: dict[str, str] = {
+    "op.acc": "Marco operacional — Control de acceso",
+    "op.exp": "Marco operacional — Explotación",
+    "op.mon": "Marco operacional — Monitorización del sistema",
+    "mp.com": "Medidas de protección — Protección de las comunicaciones",
+    "mp.s":   "Medidas de protección — Protección de los servicios",
+}
+
+# Anexo A de ISO/IEC 27001:2022 (numeración 5-8, no la A.9-A.18 de 2013)
+ISO_CONTROLS: dict[str, str] = {
+    "5.16": "Gestión de identidades",
+    "5.17": "Información de autenticación",
+    "8.2":  "Derechos de acceso privilegiado",
+    "8.3":  "Restricción del acceso a la información",
+    "8.5":  "Autenticación segura",
+    "8.7":  "Protección contra el malware",
+    "8.8":  "Gestión de vulnerabilidades técnicas",
+    "8.9":  "Gestión de la configuración",
+    "8.15": "Registro de eventos",
+    "8.16": "Actividades de supervisión",
+    "8.20": "Seguridad de las redes",
+    "8.21": "Seguridad de los servicios de red",
+    "8.22": "Segregación de redes",
+    "8.26": "Requisitos de seguridad de las aplicaciones",
+}
+
+ISO_SECTIONS: dict[str, str] = {
+    "5": "A.5 Controles organizativos",
+    "8": "A.8 Controles tecnológicos",
+}
+
+
+def _ens(code: str, priority: str) -> Control:
+    """Medida del ENS con su nombre oficial; un código que no esté en el catálogo es un error."""
+    return Control(f"ENS-{code.upper()}", ENS_MEASURES[code], "ens",
+                   ENS_SECTIONS[code.rsplit(".", 1)[0]], priority)
+
+
+def _iso(code: str, priority: str) -> Control:
+    """Control del anexo A de ISO/IEC 27001:2022."""
+    return Control(f"ISO-A.{code}", ISO_CONTROLS[code], "iso27001",
+                   ISO_SECTIONS[code.split(".")[0]], priority)
+
+
 # Mapeo: categoría del finding → lista de controles que aborda
 CATEGORY_TO_CONTROLS: dict[str, list[Control]] = {
 
     # ── SSH ──────────────────────────────────────────────────────────────────
     "ssh": [
-        Control("ENS-MP.SI.1",   "Control de acceso remoto",         "ens",      "Marco Operacional — Protección de los Sistemas", "high"),
-        Control("ISO-A.9.4.2",   "Procedimientos de inicio de sesión seguro", "iso27001", "A.9 Control de acceso", "high"),
+        _ens("op.acc.6", "high"),
+        _iso("8.5", "high"),
         Control("PCI-8.6",       "Gestión de autenticación",         "pci-dss",  "Requerimiento 8", "high"),
         Control("CIS-4.1",       "Configuración segura de software",  "cis",      "Control 4", "high"),
     ],
     "ssh/cve": [
-        Control("ENS-MP.SI.1",   "Control de acceso remoto",         "ens",      "Marco Operacional", "critical"),
-        Control("ISO-A.12.6.1",  "Gestión de vulnerabilidades técnicas", "iso27001", "A.12 Seguridad en operaciones", "critical"),
+        _ens("op.exp.4", "critical"),
+        _iso("8.8", "critical"),
         Control("PCI-6.3.3",     "Actualización de parches de seguridad", "pci-dss", "Requerimiento 6", "critical"),
         Control("CIS-7.1",       "Gestión continua de vulnerabilidades", "cis",    "Control 7", "critical"),
     ],
 
     # ── Firewall / Red ────────────────────────────────────────────────────────
     "firewall": [
-        Control("ENS-MP.COM.1",  "Perimetría de seguridad",          "ens",      "Marco Operacional — Comunicaciones", "high"),
-        Control("ISO-A.13.1.1",  "Controles de red",                 "iso27001", "A.13 Seguridad de red", "high"),
+        _ens("mp.com.1", "high"),
+        _iso("8.20", "high"),
         Control("PCI-1.2",       "Configuración del firewall",        "pci-dss",  "Requerimiento 1", "high"),
         Control("CIS-12.1",      "Infraestructura de red segura",    "cis",       "Control 12", "high"),
     ],
     "network": [
-        Control("ENS-MP.COM.1",  "Perimetría de seguridad",          "ens",      "Marco Operacional", "high"),
-        Control("ISO-A.13.1.2",  "Seguridad de servicios de red",    "iso27001", "A.13", "medium"),
+        _ens("mp.com.1", "high"),
+        _iso("8.21", "medium"),
         Control("CIS-12.2",      "Monitoreo de la red",              "cis",      "Control 12", "medium"),
     ],
 
     # ── Autenticación ─────────────────────────────────────────────────────────
     "authentication": [
-        Control("ENS-OP.ACC.2",  "Identificación y autenticación",   "ens",      "Marco Operacional — Control de acceso", "critical"),
-        Control("ISO-A.9.2.1",   "Registro de usuarios",             "iso27001", "A.9 Control de acceso", "high"),
+        _ens("op.acc.6", "critical"),
+        _iso("8.5", "high"),
         Control("PCI-8.2",       "Identificación única de usuarios",  "pci-dss",  "Requerimiento 8", "critical"),
         Control("CIS-5.1",       "Gestión de cuentas",               "cis",      "Control 5", "high"),
     ],
     "passwords": [
-        Control("ENS-OP.ACC.3",  "Control de contraseñas",           "ens",      "Marco Operacional", "high"),
-        Control("ISO-A.9.4.3",   "Gestión de contraseñas",           "iso27001", "A.9", "high"),
+        _ens("op.acc.6", "high"),
+        _iso("5.17", "high"),
         Control("PCI-8.3",       "Seguridad de contraseñas",         "pci-dss",  "Requerimiento 8", "high"),
         Control("CIS-5.2",       "Gestión de privilegios",           "cis",      "Control 5", "high"),
     ],
 
     # ── Kernel / Sistema ──────────────────────────────────────────────────────
     "kernel": [
-        Control("ENS-MP.SI.2",   "Configuración segura del SO",      "ens",      "Marco Operacional", "high"),
-        Control("ISO-A.14.2.2",  "Procedimientos de cambio en el SO", "iso27001", "A.14 Adquisición y desarrollo", "medium"),
+        _ens("op.exp.2", "high"),
+        _iso("8.9", "medium"),
         Control("CIS-4.1",       "Configuración segura de SO",       "cis",      "Control 4", "high"),
     ],
     "integrity": [
-        Control("ENS-MP.SI.3",   "Verificación de integridad",       "ens",      "Marco Operacional", "high"),
-        Control("ISO-A.12.2.1",  "Controles contra malware",         "iso27001", "A.12", "high"),
+        _ens("op.exp.3", "high"),
+        _iso("8.7", "high"),
         Control("PCI-11.3",      "Detección de cambios no autorizados", "pci-dss", "Requerimiento 11", "high"),
         Control("CIS-10.1",      "Defensa contra malware",           "cis",      "Control 10", "high"),
     ],
 
     # ── Auditoría y logs ──────────────────────────────────────────────────────
     "audit": [
-        Control("ENS-OP.EXP.8",  "Registro de actividad",            "ens",      "Marco Operacional — Explotación", "high"),
-        Control("ISO-A.12.4.1",  "Registro y monitorización",        "iso27001", "A.12", "high"),
+        _ens("op.exp.8", "high"),
+        _iso("8.15", "high"),
         Control("PCI-10.2",      "Registro de auditoría",            "pci-dss",  "Requerimiento 10", "high"),
         Control("CIS-8.1",       "Auditoría de logs",                "cis",      "Control 8", "high"),
     ],
     "logging": [
-        Control("ENS-OP.EXP.8",  "Registro de actividad",            "ens",      "Marco Operacional", "medium"),
-        Control("ISO-A.12.4.2",  "Protección de logs",               "iso27001", "A.12", "medium"),
+        _ens("op.exp.8", "medium"),
+        _iso("8.15", "medium"),
         Control("PCI-10.3",      "Protección de logs de auditoría",  "pci-dss",  "Requerimiento 10", "medium"),
     ],
 
     # ── Filesystem / Permisos ────────────────────────────────────────────────
     "filesystem": [
-        Control("ENS-MP.SI.2",   "Configuración del sistema de ficheros", "ens", "Marco Operacional", "medium"),
-        Control("ISO-A.9.4.1",   "Restricción de acceso a información", "iso27001", "A.9", "medium"),
+        _ens("op.acc.2", "medium"),
+        _iso("8.3", "medium"),
         Control("CIS-3.1",       "Protección de datos",              "cis",      "Control 3", "medium"),
     ],
 
     # ── Actualizaciones ───────────────────────────────────────────────────────
     "updates": [
-        Control("ENS-MP.SI.2",   "Gestión de actualizaciones",       "ens",      "Marco Operacional", "high"),
-        Control("ISO-A.12.6.1",  "Gestión de vulnerabilidades",      "iso27001", "A.12", "high"),
+        _ens("op.exp.4", "high"),
+        _iso("8.8", "high"),
         Control("PCI-6.3.3",     "Actualizaciones de seguridad",     "pci-dss",  "Requerimiento 6", "high"),
         Control("CIS-7.4",       "Gestión de parches",               "cis",      "Control 7", "high"),
     ],
 
     # ── Docker / Kubernetes ──────────────────────────────────────────────────
     "docker/privilege": [
-        Control("ENS-MP.SI.2",   "Seguridad de contenedores",        "ens",      "Marco Operacional", "high"),
-        Control("ISO-A.12.6.2",  "Restricciones sobre instalación de software", "iso27001", "A.12", "high"),
+        _ens("op.exp.2", "high"),
+        _iso("8.9", "high"),
         Control("CIS-16.6",      "Gestión de contenedores",          "cis",      "Control 16", "high"),
     ],
     "kubernetes/rbac": [
-        Control("ENS-OP.ACC.4",  "Derechos de acceso",               "ens",      "Marco Operacional", "high"),
-        Control("ISO-A.9.2.3",   "Gestión de derechos de acceso privilegiado", "iso27001", "A.9", "critical"),
+        _ens("op.acc.4", "high"),
+        _iso("8.2", "critical"),
         Control("CIS-5.4",       "Gestión de cuentas de servicio",   "cis",      "Control 5", "high"),
     ],
 
     # ── Cumplimiento ─────────────────────────────────────────────────────────
     "compliance": [
-        Control("ENS-GEN",       "Cumplimiento general ENS",         "ens",      "Marco General", "medium"),
-        Control("ISO-A.18.1",    "Cumplimiento con requisitos legales", "iso27001", "A.18 Cumplimiento", "medium"),
+        _ens("op.acc.6", "medium"),
+        _iso("8.5", "medium"),
     ],
 
     # ── Bastionado con perfiles SCAP (scanners/scap_baseline.py) ─────────────
     "ccn-stic": [
-        Control("ENS-OP.EXP.2",  "Configuración de seguridad (CCN-STIC)", "ens", "Marco Operacional — Explotación", "high"),
-        Control("ENS-MP.SI.2",   "Configuración segura del SO",      "ens",      "Marco Operacional", "high"),
-        Control("ISO-A.12.6.2",  "Restricciones en la instalación de software", "iso27001", "A.12 Seguridad en operaciones", "medium"),
+        _ens("op.exp.2", "high"),
+        _iso("8.9", "medium"),
         Control("CIS-4.1",       "Configuración segura de SO",       "cis",      "Control 4", "high"),
     ],
     "disa-stig": [
-        Control("ENS-MP.SI.2",   "Configuración segura del SO",      "ens",      "Marco Operacional", "high"),
+        _ens("op.exp.2", "high"),
         Control("PCI-2.2",       "Normas de configuración del sistema", "pci-dss", "Requerimiento 2", "high"),
         Control("CIS-4.1",       "Configuración segura de SO",       "cis",      "Control 4", "high"),
     ],
 
     # ── LDAP / AD ────────────────────────────────────────────────────────────
     "ldap/accounts": [
-        Control("ENS-OP.ACC.2",  "Gestión de identidades",           "ens",      "Marco Operacional", "high"),
-        Control("ISO-A.9.2.1",   "Registro y baja de usuarios",      "iso27001", "A.9", "high"),
+        _ens("op.acc.1", "high"),
+        _iso("5.16", "high"),
         Control("CIS-5.1",       "Inventario de cuentas",            "cis",      "Control 5", "high"),
     ],
     "ldap/policy": [
-        Control("ENS-OP.ACC.3",  "Política de contraseñas",          "ens",      "Marco Operacional", "high"),
-        Control("ISO-A.9.4.3",   "Sistema de gestión de contraseñas", "iso27001", "A.9", "high"),
+        _ens("op.acc.6", "high"),
+        _iso("5.17", "high"),
         Control("PCI-8.3.6",     "Longitud mínima de contraseña",    "pci-dss",  "Requerimiento 8", "high"),
     ],
 
     # ── Malware ──────────────────────────────────────────────────────────────
     "malware/yara": [
-        Control("ENS-MP.SI.4",   "Protección antimalware",           "ens",      "Marco Operacional", "critical"),
-        Control("ISO-A.12.2.1",  "Controles contra código malicioso", "iso27001", "A.12", "critical"),
+        _ens("op.exp.6", "critical"),
+        _iso("8.7", "critical"),
         Control("PCI-5.2",       "Protección de sistemas contra malware", "pci-dss", "Requerimiento 5", "critical"),
         Control("CIS-10.2",      "Anti-malware",                     "cis",      "Control 10", "critical"),
     ],
     "malware/webshell": [
-        Control("ENS-MP.SI.4",   "Protección de servicios web",      "ens",      "Marco Operacional", "critical"),
-        Control("ISO-A.12.2.1",  "Controles contra código malicioso", "iso27001", "A.12", "critical"),
+        _ens("op.exp.6", "critical"),
+        _ens("mp.s.2", "critical"),
+        _iso("8.7", "critical"),
         Control("PCI-6.4",       "Seguridad de aplicaciones web",    "pci-dss",  "Requerimiento 6", "critical"),
     ],
 
     # ── Monitor en tiempo real ────────────────────────────────────────────────
     "monitor/exec": [
-        Control("ENS-OP.EXP.9",  "Registro de actividad de usuarios", "ens",    "Marco Operacional", "critical"),
-        Control("ISO-A.12.4.1",  "Registro de eventos",              "iso27001", "A.12", "critical"),
+        _ens("op.mon.1", "critical"),
+        _iso("8.16", "critical"),
         Control("CIS-8.11",      "Conducta de alertas",              "cis",      "Control 8", "critical"),
     ],
     "monitor/integrity": [
-        Control("ENS-MP.SI.3",   "Integridad del sistema",           "ens",      "Marco Operacional", "high"),
-        Control("ISO-A.12.4.3",  "Logs de administración",           "iso27001", "A.12", "high"),
+        _ens("op.exp.3", "high"),
+        _iso("8.16", "high"),
         Control("PCI-10.4",      "Sincronización de tiempo",         "pci-dss",  "Requerimiento 10", "high"),
     ],
 
     # ── Servicios ─────────────────────────────────────────────────────────────
     "services/nginx": [
-        Control("ENS-MP.COM.2",  "Protección de servicios web",      "ens",      "Marco Operacional", "high"),
-        Control("ISO-A.14.1.2",  "Seguridad de servicios de aplicación", "iso27001", "A.14", "high"),
+        _ens("mp.s.2", "high"),
+        _iso("8.26", "high"),
         Control("PCI-6.2",       "Protección de aplicaciones orientadas al público", "pci-dss", "Requerimiento 6", "high"),
     ],
     "services/mysql": [
-        Control("ENS-MP.SI.2",   "Seguridad de bases de datos",      "ens",      "Marco Operacional", "high"),
-        Control("ISO-A.13.1.3",  "Separación de redes",              "iso27001", "A.13", "high"),
+        _ens("op.exp.2", "high"),
+        _iso("8.22", "high"),
         Control("PCI-3.4",       "Protección de datos almacenados",  "pci-dss",  "Requerimiento 3", "critical"),
     ],
 }

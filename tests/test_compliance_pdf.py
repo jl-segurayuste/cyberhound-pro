@@ -4,6 +4,7 @@ import pytest
 from cyberhound.core.models import Finding
 from cyberhound.scanners.compliance import (
     CATEGORY_TO_CONTROLS,
+    ENS_MEASURES,
     FRAMEWORK_NAMES,
     analyze_compliance,
     compliance_to_dict,
@@ -36,9 +37,9 @@ class TestCompliance:
         ens = results.get("ens")
         assert ens is not None
         assert ens.failed > 0
-        # El control ENS-MP.SI.1 debe estar en los fallidos
+        # El control ENS-OP.ACC.6 debe estar en los fallidos
         failed_ids = {c["id"] for c in ens.failed_controls}
-        assert "ENS-MP.SI.1" in failed_ids
+        assert "ENS-OP.ACC.6" in failed_ids
 
     def test_firewall_finding_fails_firewall_controls(self):
         findings = [make_finding("firewall", "critical")]
@@ -117,6 +118,36 @@ class TestCompliance:
         important_categories = ["ssh", "firewall", "authentication", "malware/yara", "audit"]
         for cat in important_categories:
             assert cat in CATEGORY_TO_CONTROLS, f"Categoría '{cat}' sin mapeo de controles"
+
+    def test_codigos_ens_e_iso_vigentes(self):
+        """Los códigos son del RD 311/2022 y de ISO/IEC 27001:2022, no inventados ni de 2013."""
+        ens_max = {"op.pl": 5, "op.acc": 6, "op.exp": 10, "op.ext": 4, "op.nub": 1, "op.cont": 4,
+                   "op.mon": 3, "mp.if": 7, "mp.per": 4, "mp.eq": 4, "mp.com": 4, "mp.si": 5,
+                   "mp.sw": 2, "mp.info": 6, "mp.s": 4}
+        iso_max = {5: 37, 6: 8, 7: 14, 8: 34}
+        for cat, controls in CATEGORY_TO_CONTROLS.items():
+            for c in controls:
+                if c.framework == "ens":
+                    code = c.id.removeprefix("ENS-").lower()
+                    family, num = code.rsplit(".", 1)
+                    assert 1 <= int(num) <= ens_max[family], f"{cat}: {c.id}"
+                    assert c.title == ENS_MEASURES[code]
+                elif c.framework == "iso27001":
+                    theme, num = c.id.removeprefix("ISO-A.").split(".")
+                    assert 1 <= int(num) <= iso_max[int(theme)], f"{cat}: {c.id}"
+
+    @pytest.mark.parametrize("category, ens, iso", [
+        ("ssh", "ENS-OP.ACC.6", "ISO-A.8.5"),
+        ("updates", "ENS-OP.EXP.4", "ISO-A.8.8"),
+        ("kernel", "ENS-OP.EXP.2", "ISO-A.8.9"),
+        ("malware/yara", "ENS-OP.EXP.6", "ISO-A.8.7"),
+        ("monitor/exec", "ENS-OP.MON.1", "ISO-A.8.16"),
+        ("audit", "ENS-OP.EXP.8", "ISO-A.8.15"),
+    ])
+    def test_controles_de_cada_categoria(self, category, ens, iso):
+        results = analyze_compliance([make_finding(category)], ["ens", "iso27001"])
+        assert [c["id"] for c in results["ens"].failed_controls] == [ens]
+        assert [c["id"] for c in results["iso27001"].failed_controls] == [iso]
 
     def test_framework_names_complete(self):
         assert "ens"      in FRAMEWORK_NAMES
