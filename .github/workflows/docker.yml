@@ -79,7 +79,7 @@ jobs:
             --cov-report=xml
 
       - name: Upload cobertura a Codecov
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32  # v7.2.0
         if: matrix.python-version == '3.12'
         with:
           files: coverage.xml
@@ -262,7 +262,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Crear release en GitHub
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60  # v3.0.5
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5  # v3.1.1
         with:
           body: |
             ${{ steps.changelog.outputs.notes }}
